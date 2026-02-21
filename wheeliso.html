@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>R2TMC Knowledge App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #003366; /* Deep Gov Blue */
+      --accent: #D32F2F;  /* Red */
+      --gold: #FFC107;    /* Gold/Yellow */
+      --bg: #f4f6f8;
+      --text: #333;
+    }
+    
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: var(--bg);
+      margin: 0;
+      padding-bottom: 70px; /* Space for bottom nav */
+      color: var(--text);
+    }
+
+    /* --- NAVIGATION --- */
+    .navbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+      z-index: 1000;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #777;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: color 0.2s;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+    
+    .nav-icon {
+      font-size: 1.2rem;
+      margin-bottom: 3px;
+    }
+
+    /* --- SECTIONS --- */
+    .section {
+      display: none; /* Hidden by default */
+      padding: 20px;
+      max-width: 800px;
+      margin: 0 auto;
+      animation: fadeIn 0.3s ease;
+    }
+    
+    .section.active {
+      display: block; /* Show active section */
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1, h2, h3 { color: var(--primary); }
+    
+    /* --- ROULETTE STYLES --- */
+    .game-container {
+      position: relative;
+      width: 500px;
+      height: 500px;
+      max-width: 90vw;
+      max-height: 90vw;
+      margin: 20px auto;
+    }
+    canvas {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      transition: transform 4s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    .pointer {
+      position: absolute; top: -15px; left: 50%;
+      transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 25px solid transparent;
+      border-right: 25px solid transparent;
+      border-top: 50px solid var(--accent);
+      z-index: 10;
+    }
+    #spinBtn {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90px; height: 90px;
+      border-radius: 50%; background: white;
+      border: 5px solid var(--primary);
+      color: var(--primary); font-weight: bold;
+      cursor: pointer; z-index: 5; font-size: 18px;
+    }
+    
+    /* --- REVIEWER STYLES --- */
+    .review-card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      border-left: 5px solid var(--primary);
+    }
+    .review-card h3 { margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px;}
+    .review-card strong { color: var(--accent); }
+    .review-card ul { padding-left: 20px; }
+    .review-card li { margin-bottom: 5px; }
+
+    /* --- QUIZ STYLES --- */
+    .quiz-container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    /* Quiz Setup & Scoreboard Styles */
+    .input-group { margin: 15px 0; text-align: left; }
+    .input-group label { display: block; margin-bottom: 5px; font-weight: bold; color: var(--primary); }
+    .input-group input, .input-group select {
+      width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 1rem;
+      box-sizing: border-box;
+    }
+    .start-btn {
+      width: 100%; background: var(--primary); color: white; padding: 12px;
+      border: none; border-radius: 5px; font-size: 1.1rem; cursor: pointer; margin-top: 10px;
+    }
+    .start-btn:hover { background: #002244; }
+
+    .option-btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      background: #eee;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: 0.2s;
+    }
+    .option-btn:hover { background: #ddd; }
+    .option-btn.correct { background: #2ECC71; color: white; }
+    .option-btn.wrong { background: #E74C3C; color: white; }
+    
+    #score-box { font-size: 1.5rem; font-weight: bold; color: var(--primary); margin-bottom: 15px; }
+    #next-btn { 
+      background: var(--primary); color: white; 
+      padding: 10px 20px; border: none; border-radius: 5px; 
+      margin-top: 15px; cursor: pointer;
+    }
+
+    .scoreboard-table {
+      width: 100%; border-collapse: collapse; margin-top: 20px;
+    }
+    .scoreboard-table th, .scoreboard-table td {
+      border: 1px solid #ddd; padding: 8px; text-align: center;
+    }
+    .scoreboard-table th { background: var(--primary); color: white; }
+    .scoreboard-table tr:nth-child(even) { background-color: #f2f2f2; }
+
+
+    /* --- MODAL FOR ROULETTE --- */
+    #resultModal {
+      display: none; position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.85); z-index: 2000;
+      justify-content: center; align-items: center; flex-direction: column;
+      padding: 20px;
+    }
+    .modal-content {
+      background: white; padding: 25px; border-radius: 12px;
+      text-align: center; width: 100%; max-width: 600px;
+      max-height: 80vh; overflow-y: auto;
+    }
+    .reveal-btn { background: var(--gold); border: none; padding: 10px; cursor: pointer; border-radius: 5px; margin: 10px 0; font-weight: bold;}
+    #answerBox { display: none; text-align: left; background: #f9f9f9; padding: 15px; border-left: 4px solid var(--accent); }
+
+  </style>
+</head>
+<body>
+
+  <!-- NAVIGATION BAR -->
+  <nav class="navbar">
+    <button class="nav-btn active" onclick="showSection('roulette', this)">
+      <div class="nav-icon">🎡</div> Roulette
+    </button>
+    <button class="nav-btn" onclick="showSection('reviewer', this)">
+      <div class="nav-icon">📖</div> Reviewer
+    </button>
+    <button class="nav-btn" onclick="showSection('quiz', this)">
+      <div class="nav-icon">📝</div> Mock Test
+    </button>
+  </nav>
+
+  <!-- === SECTION 1: ROULETTE === -->
+  <div id="section-roulette" class="section active">
+    <h1 style="text-align:center">COLOR KNOWLEDGE Roulette</h1>
+    <div class="game-container">
+      <div class="pointer"></div>
+      <canvas id="wheelCanvas" width="800" height="800"></canvas>
+      <button id="spinBtn" onclick="spinWheel()">SPIN</button>
+    </div>
+    <p style="text-align:center; color: #777;">Tap SPIN to select a topic.</p>
+  </div>
+
+  <!-- === SECTION 2: REVIEWER === -->
+  <div id="section-reviewer" class="section">
+    <h1 style="text-align:center">Comprehensive Reviewer</h1>
+
+    <div class="review-card">
+      <h3>CORE IDENTITY</h3>
+      <strong>VISION</strong><br>
+      Region II Trauma and Medical Center is in the forefront of trauma care in Region II.<br><br>
+      <strong>MISSION</strong><br>
+      To provide accessible, equitable, and excellent health care services in Region II through people-centered innovations by empowered and competent professionals.<br><br>
+      <strong>CORE VALUES</strong><br>
+      Integrity | Compassion | Excellence
+    </div>
+
+    <div class="review-card">
+      <h3>MSWD IDENTITY</h3>
+      <strong>MSWD MISSION</strong><br>
+      To Assist Patients and their families relative to their medical / health and financial problems in attaining their complete physical, mental and social well being.<br><br>
+      <strong>MSWD PROCESS CODE</strong><br>
+      SS06
+    </div>
+
+    <div class="review-card">
+      <h3>MALASAKIT</h3>
+      <strong>MALASAKIT CENTER RA</strong><br>
+      11463.<br><br>
+      <strong>MAIFIPP GUIDELINES</strong><br>
+      LATEST MAIFIPP GUIDELINES ADMINISTRATIVE ORDER 2025-0011.
+    </div>
+
+    <div class="review-card">
+      <h3>DOH 8-POINT ACTION AGENDA</h3>
+      <em>Sa Healthy Pilipinas, Bawat Buhay Mahalaga!</em><br><br>
+      <strong>1. Bawat Pilipino</strong>
+      <ul>
+        <li>Bawat Pilipino, ramdam ang kalusugan.</li>
+        <li>Ligtas, dekalidad, at mapagkalingang serbisyo.</li>
+        <li>Teknolohiya para sa mabilis na serbisyong pangkalusugan.</li>
+      </ul>
+      <strong>2. Bawat Komunidad</strong>
+      <ul>
+        <li>Handa sa krisis.</li>
+        <li>Pag-iwas sa sakit.</li>
+        <li>Ginhawa ng isip at damdamin.</li>
+      </ul>
+      <strong>3. Bawat Health Worker at Institusyon</strong>
+      <ul>
+        <li>Kapakanan at karapatan ng health workers.</li>
+        <li>Proteksyon sa anumang pandemya.</li>
+      </ul>
+    </div>
+
+    <div class="review-card">
+      <h3>PGS (Performance Governance System)</h3>
+      <strong>What is PGS?</strong><br>
+      A holistic and collaborative framework for designing, executing, monitoring, and sustaining roadmaps for reform.<br><br>
+      <strong>PGS PATHWAY (4 Stages)</strong>
+      <ol>
+        <li>INITIATION: Goal Setting</li>
+        <li>COMPLIANCE: Alignment</li>
+        <li>PROFICIENCY: Execution</li>
+        <li>INSTITUTIONALIZATION: Breakthrough Results</li>
+      </ol>
+      <strong>9 PGS ELEMENTS</strong>
+      <ul>
+        <li>Basic Governance Documents</li>
+        <li>Technical Working Group (TWG)</li>
+        <li>Cascading Framework</li>
+        <li>Office for Strategy Management (OSM)</li>
+        <li>Unit Governance Practices</li>
+        <li>Multi-Sector Governance Council (MSGC)</li>
+        <li>Governance Culture</li>
+        <li>Governance Sharing</li>
+        <li>Breakthrough Results</li>
+      </ul>
+    </div>
+
+    <div class="review-card">
+      <h3>ISO 9001:2015</h3>
+      <strong>What is ISO?</strong><br>
+      International Organization for Standardization. Practices to create a Quality Management System (QMS).<br><br>
+      <strong>7 Principles of ISO 9001:2015</strong>
+      <ul>
+        <li>Customer focus</li>
+        <li>Leadership</li>
+        <li>Engagement of people</li>
+        <li>Process approach</li>
+        <li>Continual Improvement</li>
+        <li>Evidence-based decision making</li>
+        <li>Relationship management</li>
+      </ul>
+    </div>
+
+    <div class="review-card">
+      <h3>DEFINITIONS & ACRONYMS</h3>
+      <strong>MSGC (Multi-Sector Governance Council)</strong><br>
+      Group of 8-12 external stakeholders acting as champions of strategy.<br><br>
+      <strong>OSM (Office for Strategy Management)</strong><br>
+      Orchestrates operations related to strategy advancement. Focuses on long-term goals (unlike Planning Office which is operational).<br><br>
+      <strong>OPR (Office of Primary Responsibility)</strong><br>
+      Office in-charge in meeting targets (Regional, Division, Section, etc).<br><br>
+      <strong>UHC (Universal Health Care)</strong><br>
+      All Filipinos guaranteed equitable access to quality/affordable health care.
+    </div>
+
+    <div class="review-card">
+      <h3>MSWD ISO DETAILS</h3>
+      <strong>Work Instructions:</strong>
+      <ul>
+        <li>Outside Agency Referral</li>
+        <li>Classification for Discount Services</li>
+        <li>Financial Assistance Program</li>
+        <li>WCPU Case</li>
+        <li>Point of Service Program</li>
+        <li>Medical Assistance for Indigent</li>
+        <li>Social Work Rounds</li>
+      </ul>
+      <strong>4 KPIs:</strong>
+      <ul>
+        <li>Classification of Charity admitted patients</li>
+        <li>Classification of OPD patients charge slip</li>
+        <li>To report patient classified</li>
+        <li>Counselling for patients with special cases (VAWC)</li>
+      </ul>
+      <strong>Office Objective:</strong> To ensure clients/patients satisfaction.<br><br>
+      <strong>Process Objective:</strong> To Ensure that Charity In-Patients and OPD patients are given appropriate social services.
+    </div>
+
+    <div class="review-card">
+      <h3>STRATEGIC ROADMAP</h3>
+      <strong>2023</strong><br>
+      Authorized 500-bed level 3 hospital with end-referral regional Trauma Center.<br><br>
+      <strong>2025</strong><br>
+      Authorized 500-bed level 3 hospital, apex facility, expanded services in Oncology, ENT, Maternal, etc.<br><br>
+      <strong>2028</strong><br>
+      Licensed 500-bed level 3 hospital, apex facility with all expanded services functioning.<br><br>
+
+      <h3>Expanded Services</h3>
+      <strong>2023</strong><br>
+      Blood Banking, Reproductive Health and Women's Wellness, Neonatology, and Ophthalmology.<br><br>
+      <strong>2025</strong><br>
+      Oncology, ENT, Maternal and Child, Neonatology, and Ophthalmology.<br><br>
+      <strong>2028</strong><br>
+       Trauma Care, Orthopedic Center, Burn Care and Geriatric Care with expanded services in Oncology, ENT, Maternal and Child, Neonatology, and Ophthalmology 
+    </div>
+
+ <div class="review-card">
+      <h3>CITIZENS CHARTER</h3>
+      <strong>Citizens Charter</strong><br>
+      A Citizens Charter is an official document required under the Republic Act No. 11032 (Ease of Doing Business and Efficient Government Service Delivery Act of 2018), which amended Republic Act No. 9485.<br>
+
+It serves as a service guide for the public, showing step-by-step procedures in availing government services.<br><br>
+      <strong>What is Included in a Citizens Charter?</strong><br><br>
+        <strong>List of Services Offered</strong><br><br>
+      Frontline services (e.g., certifications, permits, financial assistance)<br>
+      Internal services (if applicable).<br><br>
+      <strong>Requirements</strong><br><br>
+      Documents needed.<br>
+      Forms to accomplish.<br><br>
+      <strong>Step-by-Step Procedures</strong><br><br>
+      Process flow.<br>
+      Responsible office/person.<br><br>
+      <strong>Processing Time</strong><br><br>
+      Simple transactions – 3 working days.<br>
+      Complex transactions – 7 working days.<br>
+      Highly technical transactions – 20 working days.<br><br>
+       <strong>Fees</strong><br><br>
+       Amount to be paid (if any).<br><br>
+       <strong>Contact Information</strong><br><br>
+       Office address.<br>
+       Hotline / email.<br><br>
+        <strong>Feedback and Complaint Mechanism</strong><br><br>
+        Public Assistance and Complaints Desk (PACD).<br>
+        Contact details of oversight agencies.<br>
+           </div>
+<div class="review-card">
+      <h3>Expanded Services</h3>
+      <strong>2023</strong><br>
+      Blood Banking, Reproductive Health and Women's Wellness, Neonatology, and Ophthalmology.<br><br>
+      <strong>2025</strong><br>
+      Oncology, ENT, Maternal and Child, Neonatology, and Ophthalmology.<br><br>
+      <strong>2028</strong><br>
+       Trauma Care, Orthopedic Center, Burn Care and Geriatric Care with expanded services in Oncology, ENT, Maternal and Child, Neonatology, and Ophthalmology 
+    </div>
+
+    <div class="review-card">
+      <h3>ROULETTE ANSWERS ARCHIVE</h3>
+      <strong>R2TMC PLEDGE</strong><br>
+      We, the employees of the Region II Trauma and Medical Center, pledge and commit to deliver quality public service to all our clients, we will:
+
+Serve with integrity;
+Be prompt and timely;
+Be polite and courteous;
+Be available during office hours;
+Wear proper uniform and identification;
+Demonstrate sensitivity and appropriate behavior and professionalism;
+Display procedures, fees and charges;
+Provide a comfortable waiting area;
+Provide adequate and accurate information;
+Provide feedback mechanism;
+Respond to complaints;
+Be consistent in applying policies;
+Treat everyone equally.
+
+All these we pledge for the Love of God and our fellowmen.<br><br>
+      <strong>PANUNUMPA NG LINGKOD BAYAN</strong><br>
+      Ako’y isang lingkod bayan.
+
+Katungkulan ko ang maglingkod nang buong katapatan at kahusayan
+at makatulong sa katatagan at kaunlaran ng aking bayan.
+Sisikapin kong patuloy na maragdagan ang aking kaalaman.
+Magiging bahagi ako ng kaayusan at kapayapaan sa pamahalaan.
+Susunod at tutulong ako sa pagpapatupad ng mga umiiral na batas
+At alituntunin ng walang kinikilingan.
+
+Isasaalang-alang ko ang interes ng nakararami bago ang pansarili kong kapakanan.
+Isusulong ko ang mga programang mag-aangat sa antas ng kabuhayan ng mamamayan.
+Aktibo akong makikibahagi sa mga dakilang layunin sa lipunan.
+Hindi ako magiging bahagi, at isisiwalat ko ang anumang katiwaliang
+makaaabot sa aking kaalaman.
+
+Gagawin kong kapaki-pakinabang ang bawat sandali.
+Sa lahat ng panahon, sisikapin kong makatugon sa mga hamon sa lingkod bayan.
+Ang lahat ng ito para sa ating Dakilang Lumikha, at sa ating bayan.
+Kasihan nawa ako ng Maykapal.<br><br>
+      <strong>OPCR-DPCR-SPCR-IPCR</strong><br>
+      These are performance management tools used in Philippine government agencies under the Strategic Performance Management System (SPMS):<br>
+
+OPCR – Office Performance Commitment and Review
+→ Performance targets and commitments of the entire office/unit.<br>
+
+DPCR – Division Performance Commitment and Review
+→ Performance targets of a specific division within the office.<br>
+
+SPCR – Section Performance Commitment and Review
+→ Performance commitments of a section or sub-unit.<br>
+
+IPCR – Individual Performance Commitment and Review
+→ Individual employee’s performance targets and evaluation.<br><br>
+ <strong>ARTA / UHC / HR RELATED</strong><br>
+ ARTA – Anti-Red Tape Act
+
+A Philippine law that promotes faster and more efficient government services.<br>
+
+Ensures transparency, accountability, and simplified procedures in public offices.<br>
+
+UHC – Universal Health Care<br>
+
+A health reform law ensuring all Filipinos have access to quality and affordable health services without financial hardship.<br>
+
+HR – Human Resources<br>
+
+The department or function responsible for recruitment, employee welfare, training, performance management, and labor relations.<br><br>
+<strong>ISO QMS-DRCC-IQA</strong><br><br>
+ISO – International Organization for Standardization<br>
+QMS – Quality Management System<br>
+DRCC – Disaster Risk Coordination Center (or Disaster Risk Command Center, depending on institutional usage)<br>
+IQA – Internal Quality Audit<br><br>
+
+👉 Meaning:
+This typically refers to an Internal Quality Audit (IQA) conducted under the ISO Quality Management System (QMS) for the DRCC unit/office.<br>
+    </div>
+  </div>
+
+  <!-- === SECTION 3: MOCK TEST === -->
+  <div id="section-quiz" class="section">
+    <h1 style="text-align:center">Mock Test Challenge</h1>
+    
+    <div class="quiz-container">
+      
+      <!-- SETUP SCREEN -->
+      <div id="quiz-setup">
+        <h3>Challenger Setup</h3>
+        <div class="input-group">
+          <label>Challenger Name:</label>
+          <input type="text" id="playerName" placeholder="Enter your name">
+        </div>
+        <div class="input-group">
+          <label>Number of Questions:</label>
+          <select id="questionCount">
+            <option value="10">10 Questions</option>
+            <option value="25">25 Questions</option>
+            <option value="30">30 Questions</option>
+          </select>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">START CHALLENGE</button>
+        
+        <!-- SCOREBOARD DASHBOARD -->
+        <div id="scoreboard-area" style="margin-top: 30px;">
+          <h3>🏆 Leaderboard Dashboard</h3>
+          <table class="scoreboard-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Score</th>
+                <th>Items</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="scoreboard-body">
+              <tr><td colspan="4">No records yet</td></tr>
+            </tbody>
+          </table>
+          <button onclick="clearScoreboard()" style="margin-top:10px; background:#ccc; border:none; padding:5px 10px; border-radius:3px; font-size:0.8rem;">Clear History</button>
+        </div>
+      </div>
+
+      <!-- GAME SCREEN -->
+      <div id="quiz-game" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-weight:bold; color:#777;">
+            <span id="player-display">Player: -</span>
+            <span id="progress-display">Q: 1/10</span>
+        </div>
+        <h3 id="question-text" style="min-height: 60px;">Question loading...</h3>
+        <div id="options-container"></div>
+        <button id="next-btn" style="display:none;" onclick="nextQuestion()">Next Question</button>
+      </div>
+
+      <!-- RESULT SCREEN -->
+      <div id="quiz-result" style="display:none;">
+        <h2>Challenge Complete!</h2>
+        <div id="score-box"></div>
+        <p id="feedback-msg"></p>
+        <button class="start-btn" onclick="showSetup()">Try Again</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL FOR ROULETTE RESULT -->
+  <div id="resultModal">
+    <div class="modal-content">
+      <h2 id="modalTitle" style="color:var(--primary)">Category Name</h2>
+      <button class="reveal-btn" id="revealBtn" onclick="revealAnswer()">👀 REVEAL ANSWER</button>
+      <div id="answerBox"></div>
+      <br>
+      <button onclick="closeModal()" style="padding:10px 20px; background:var(--primary); color:white; border:none; border-radius:5px;">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // === NAVIGATION LOGIC ===
+    function showSection(sectionId, element) {
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('section-' + sectionId).classList.add('active');
+      if(element) {
+        element.classList.add('active');
+      }
+    }
+
+    // === ROULETTE LOGIC ===
+    const data = {
+      "R2TMC PLEDGE": "We, the employees of the Region II Trauma and Medical Center, pledge and commit to deliver quality public service to all our clients, we will: Serve with integrity; Be prompt and timely; Be polite and courteous; Be available during office hours; Wear proper uniform and identification; Demonstrate sensitivity and appropriate behavior and professionalism; Display procedures, fees and charges; Provide a comfortable waiting area; Provide adequate and accurate information; Provide feedback mechanism; Respond to complaints; Be consistent in applying policies; Treat everyone equally. All these we pledge for the Love of God and our fellowmen.",
+      "DOH 8 POINT AGENDA": "1. Bawat Pilipino ramdam ang kalusugan.<br>2. Ligtas, dekalidad, at mapagkalingang serbisyo.<br>3.Teknolohiya para sa mabilis na serbisyong pangkalusugan.<br>4.Handa sa krisis.<br>5.Pag-iwas sa sakit.<br>6.Ginhawa ng isip at damdamin.<br>7.Kapakanan at karapatan ng health workers.<br>8.Proteksyon sa anumang pandemya.<br>",
+      "ISO QMS-DRCC-IQA": "ISO: Int'l Org for Standardization<br>QMS: Quality Management System<br>DRCC: Disaster Risk Coordination Center<br>IQA: Internal Quality Audit",
+      "PANUNUMPA NG LINGKOD BAYAN": "Ako’y isang lingkod bayan. Katungkulan ko ang maglingkod nang buong katapatan at kahusayan at makatulong sa katatagan at kaunlaran ng aking bayan. Sisikapin kong patuloy na maragdagan ang aking kaalaman. Magiging bahagi ako ng kaayusan at kapayapaan sa pamahalaan. Susunod at tutulong ako sa pagpapatupad ng mga umiiral na batas At alituntunin ng walang kinikilingan. Isasaalang-alang ko ang interes ng nakararami bago ang pansarili kong kapakanan. Isusulong ko ang mga programang mag-aangat sa antas ng kabuhayan ng mamamayan. Aktibo akong makikibahagi sa mga dakilang layunin sa lipunan. Hindi ako magiging bahagi, at isisiwalat ko ang anumang katiwaliang makaaabot sa aking kaalaman. Gagawin kong kapaki-pakinabang ang bawat sandali. Sa lahat ng panahon, sisikapin kong makatugon sa mga hamon sa lingkod bayan. Ang lahat ng ito para sa ating Dakilang Lumikha, at sa ating bayan. Kasihan nawa ako ng Maykapal.",
+      "MISSION VISION CORE VALUES": "Vision: Region II Trauma and Medical Center is in the forefront of trauma care in Region II.<br>Mission: To provide accessible, equitable, and excellent health care services in Region II through people-centered innovations by empowered and competent professionals.<br>Values: Integrity, Compassion, Excellence.",
+      "ARTA / UHC / HR RELATED": "ARTA: Anti-Red Tape Act<br>UHC: Universal Health Care<br>HR: Human Resources",
+      "OPCR-DPCR-SPCR-IPCR": "Performance Tools:<br>OPCR (Office)<br>DPCR (Division)<br>SPCR (Section)<br>IPCR (Individual)",
+      "PGS ROADMAP / ELEMENTS": "9 Elements: Basic Governance Documents,Technical Working Group (TWG) , Cascading Framework, Office for Strategy Management (OSM), Unit Governance Practices, Multi-Sector Governance Council (MSGC), Governance Culture, Governance Sharing, Breakthrough Results."
+    };
+
+    const categories = Object.keys(data);
+    const colors = ["#E74C3C", "#3498DB", "#2ECC71", "#F1C40F", "#9B59B6", "#E67E22", "#1ABC9C", "#34495E"];
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width; const height = canvas.height;
+    const centerX = width/2; const centerY = height/2; const radius = width/2;
+    let currentRotation = 0; let isSpinning = false;
+
+    function drawWheel() {
+      const sliceAngle = (2 * Math.PI) / categories.length;
+      for (let i = 0; i < categories.length; i++) {
+        const startAngle = i * sliceAngle; const endAngle = (i + 1) * sliceAngle;
+        ctx.beginPath(); ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+        ctx.fillStyle = colors[i % colors.length]; ctx.fill(); ctx.stroke();
+        ctx.save(); ctx.translate(centerX, centerY);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = "right"; ctx.fillStyle = "white"; ctx.font = "bold 24px Arial";
+        let text = categories[i]; if(text.length > 18) text = text.substring(0, 18) + "...";
+        ctx.fillText(text, radius - 30, 10); ctx.restore();
+      }
+    }
+    drawWheel();
+
+    function spinWheel() {
+      if (isSpinning) return;
+      isSpinning = true; document.getElementById('spinBtn').innerText = "...";
+      const totalDegrees = 1800 + Math.floor(Math.random() * 360);
+      currentRotation += totalDegrees;
+      canvas.style.transform = `rotate(-${currentRotation}deg)`;
+      setTimeout(() => {
+        isSpinning = false; document.getElementById('spinBtn').innerText = "SPIN";
+        determineWinner(currentRotation);
+      }, 4000);
+    }
+
+    function determineWinner(total) {
+      const sliceSize = 360 / categories.length;
+      const angleUnderPointer = (total + 270) % 360;
+      const index = Math.floor(angleUnderPointer / sliceSize) % categories.length;
+      showModal(categories[index]);
+    }
+
+    function showModal(name) {
+      document.getElementById('modalTitle').innerText = name;
+      document.getElementById('answerBox').innerHTML = data[name];
+      document.getElementById('answerBox').style.display = 'none';
+      document.getElementById('revealBtn').style.display = 'inline-block';
+      document.getElementById('resultModal').style.display = 'flex';
+    }
+    function revealAnswer() {
+      document.getElementById('revealBtn').style.display = 'none';
+      document.getElementById('answerBox').style.display = 'block';
+    }
+    function closeModal() { document.getElementById('resultModal').style.display = 'none'; }
+
+    // === MOCK TEST LOGIC ===
+    const fullQuestionBank = [
+      { q: "What is the MSWD Process Code?", a: "SS06", opts: ["SS04", "SS06", "SW01", "MS06"] },
+      { q: "How many elements are there in PGS?", a: "9", opts: ["4", "7", "8", "9"] },
+      { q: "What is the 4th stage of the PGS Pathway?", a: "Institutionalization", opts: ["Compliance", "Proficiency", "Initiation", "Institutionalization"] },
+      { q: "In ISO 9001:2015, which principle focuses on meeting requirements?", a: "Customer focus", opts: ["Leadership", "Customer focus", "Engagement", "Evidence-based"] },
+      { q: "What does OSM stand for?", a: "Office for Strategy Management", opts: ["Office for Strategic Medicine", "Office for Strategy Management", "Official Strategic Monitor", "Office of Service Management"] },
+      { q: "What is the MSWD Office Objective?", a: "To ensure clients/patients satisfaction", opts: ["To ensure safety", "To ensure clients/patients satisfaction", "To provide funding", "To reduce costs"] },
+      { q: "In the 2028 Roadmap, the hospital is a:", a: "Licensed 500-bed level 3 hospital", opts: ["Authorized 300-bed", "Licensed 500-bed level 3 hospital", "Authorized 500-bed", "Specialty Center"] },
+      { q: "Who acts as the external champions of the strategy?", a: "MSGC", opts: ["OSM", "TWG", "MSGC", "OPR"] },
+      { q: "Which Core Value is NOT part of R2TMC?", a: "Service", opts: ["Integrity", "Compassion", "Excellence", "Service"] },
+      { q: "What does UHC ensure?", a: "Equitable access to affordable health care", opts: ["Free housing", "Equitable access to affordable health care", "Jobs for health workers", "Strict hospital rules"] },
+      { q: "What is the 1st Stage of PGS Pathway?", a: "Initiation", opts: ["Initiation", "Compliance", "Proficiency", "Institutionalization"] },
+      { q: "What does ARTA stand for?", a: "Anti-Red Tape Act", opts: ["Anti-Red Tape Act", "Association of Regional Trauma", "Alliance for Reform and Technical Aid", "Anti-Risk Trauma Act"] },
+      { q: "What does IQA stand for?", a: "Internal Quality Audit", opts: ["International Quality Assessment", "Internal Quality Audit", "Integrated Quality Assurance", "Individual Quality Action"] },
+      { q: "What is the first point of the DOH Agenda?", a: "Bawat Pilipino ramdam ang kalusugan", opts: ["Handa sa krisis", "Bawat Pilipino ramdam ang kalusugan", "Pag-iwas sa sakit", "Proteksyon sa pandemya"] },
+      { q: "What does DRCC stand for?", a: "Disaster Risk Coordination Center", opts: ["Department of Risk Control", "Disaster Risk Coordination Center", "Direct Response Command Center", "Doctor Residency Core Center"] },
+      { q: "In the R2TMC Pledge, we serve with:", a: "Integrity", opts: ["Power", "Integrity", "Authority", "Pride"] },
+      { q: "What is the meaning of OPCR?", a: "Office Performance Commitment and Review", opts: ["Office Performance Commitment and Review", "Operational Planning Control Review", "Officer Performance Code Review", "Office Policy Compliance Report"] },
+      { q: "How many stages are there in the PGS Pathway?", a: "4", opts: ["3", "4", "5", "6"] },
+      { q: "The Vision of R2TMC is to be in the forefront of what?", a: "Trauma care", opts: ["Cancer care", "Trauma care", "General surgery", "Pediatrics"] },
+      { q: "Which office focuses on long-term strategy?", a: "OSM", opts: ["Planning Office", "OSM", "Budget Office", "HR"] },
+      { q: "What is the 2nd Core Value of R2TMC?", a: "Compassion", opts: ["Integrity", "Compassion", "Excellence", "Loyalty"] },
+      { q: "What does TWG stand for?", a: "Technical Working Group", opts: ["Trauma Working Group", "Technical Working Group", "Total Work Goal", "Top Working Guild"] },
+      { q: "DOH Agenda Point 7 focuses on:", a: "Health workers", opts: ["Technology", "Community", "Health workers", "Drugs"] },
+      { q: "When is the target for the 'Authorized 500-bed' status?", a: "2025", opts: ["2023", "2024", "2025", "2028"] },
+      { q: "What is the ISO principle regarding decisions?", a: "Evidence-based decision making", opts: ["Gut-feeling decision making", "Evidence-based decision making", "Quick decision making", "Leader-only decision making"] },
+      { q: "What is the MSWD Process objective?", a: "Appropriate social services", opts: ["Free medicine", "Appropriate social services", "Fast discharge", "Discounted bills"] },
+      { q: "In Panunumpa ng Lingkod Bayan, what comes first?", a: "Interes ng nakararami", opts: ["Pansarili kong kapakanan", "Interes ng nakararami", "Interes ng pamilya", "Interes ng pinuno"] },
+      { q: "Who is responsible for meeting targets in a specific division?", a: "OPR", opts: ["MSGC", "OPR", "Auditor", "Director"] },
+      { q: "What document guarantees simplified procedures?", a: "ARTA", opts: ["UHC", "ARTA", "ISO", "PGS"] },
+      { q: "The R2TMC Mission mentions which type of professionals?", a: "Empowered and Competent", opts: ["Smart and Fast", "Empowered and Competent", "Loyal and Kind", "Strict and Serious"] },
+      { q: "What is the 3rd Stage of PGS?", a: "Proficiency", opts: ["Compliance", "Proficiency", "Initiation", "Execution"] },
+      { q: "What is the R2TMC Vision scope?", a: "Region II", opts: ["Philippines", "Region II", "Nueva Vizcaya", "Global"] },
+      { q: "ISO Principle: Engagement of...?", a: "People", opts: ["Staff", "People", "Leaders", "Customers"] },
+      { q: "DOH Agenda 4 is about:", a: "Handa sa krisis", opts: ["Technology", "Handa sa krisis", "Mental Health", "Wellness"] },
+      { q: "What form is used for Individual Performance?", a: "IPCR", opts: ["OPCR", "DPCR", "IPCR", "SPCR"] }
+    ];
+
+    // QUIZ STATE
+    let activeQuestions = [];
+    let currentQIndex = 0;
+    let score = 0;
+    let currentPlayer = "Guest";
+    let totalQuestionsToAsk = 10;
+
+    // === INITIALIZE & SETUP ===
+    function showSetup() {
+      document.getElementById('quiz-setup').style.display = 'block';
+      document.getElementById('quiz-game').style.display = 'none';
+      document.getElementById('quiz-result').style.display = 'none';
+      loadScoreboard();
+    }
+    
+    // Call this immediately to ensure scoreboard loads
+    loadScoreboard();
+
+    // === START QUIZ LOGIC ===
+    function startQuiz() {
+      const nameInput = document.getElementById('playerName').value.trim();
+      if (!nameInput) {
+        alert("Please enter a Challenger Name!");
+        return;
+      }
+      currentPlayer = nameInput;
+      
+      const countSelect = document.getElementById('questionCount').value;
+      totalQuestionsToAsk = parseInt(countSelect);
+
+      // 1. Shuffle full bank
+      let shuffled = [...fullQuestionBank].sort(() => 0.5 - Math.random());
+      
+      // 2. Slice based on selection
+      activeQuestions = shuffled.slice(0, totalQuestionsToAsk);
+      
+      // 3. Reset state
+      currentQIndex = 0;
+      score = 0;
+      
+      // 4. Update UI
+      document.getElementById('player-display').innerText = "Player: " + currentPlayer;
+      document.getElementById('quiz-setup').style.display = 'none';
+      document.getElementById('quiz-game').style.display = 'block';
+      
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const qData = activeQuestions[currentQIndex];
+      document.getElementById('progress-display').innerText = `Q: ${currentQIndex + 1}/${totalQuestionsToAsk}`;
+      document.getElementById('question-text').innerText = (currentQIndex + 1) + ". " + qData.q;
+      
+      const cont = document.getElementById('options-container');
+      cont.innerHTML = "";
+      document.getElementById('next-btn').style.display = 'none';
+
+      // Randomize options too
+      let opts = [...qData.opts].sort(() => 0.5 - Math.random());
+
+      opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = "option-btn";
+        btn.innerText = opt;
+        btn.onclick = () => checkAnswer(btn, opt, qData.a);
+        cont.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(btn, selected, correct) {
+      const allBtns = document.querySelectorAll('.option-btn');
+      allBtns.forEach(b => b.disabled = true); // Disable all
+
+      if (selected === correct) {
+        btn.classList.add('correct');
+        score++;
+      } else {
+        btn.classList.add('wrong');
+        // Highlight correct
+        allBtns.forEach(b => {
+          if(b.innerText === correct) b.classList.add('correct');
+        });
+      }
+      document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+      currentQIndex++;
+      if (currentQIndex < activeQuestions.length) {
+        loadQuestion();
+      } else {
+        endQuiz();
+      }
+    }
+
+    function endQuiz() {
+      document.getElementById('quiz-game').style.display = 'none';
+      document.getElementById('quiz-result').style.display = 'block';
+      
+      const percentage = Math.round((score / totalQuestionsToAsk) * 100);
+      document.getElementById('score-box').innerHTML = `Score: ${score} / ${totalQuestionsToAsk} <br><span style="font-size:1rem; color:#777">(${percentage}%)</span>`;
+      
+      let msg = "";
+      if(percentage === 100) msg = "PERFECT! Outstanding Job!";
+      else if(percentage >= 80) msg = "Great Job! You know your stuff.";
+      else if(percentage >= 50) msg = "Good effort. Review a bit more!";
+      else msg = "Keep studying the Reviewer!";
+      
+      document.getElementById('feedback-msg').innerText = msg;
+
+      saveScore(currentPlayer, score, totalQuestionsToAsk);
+    }
+
+    // === SCOREBOARD LOGIC (LocalStorage) ===
+    function saveScore(name, score, total) {
+      let history = JSON.parse(localStorage.getItem('r2tmc_scores')) || [];
+      const date = new Date().toLocaleDateString();
+      history.push({ name, score, total, date });
+      // Sort by score (descending)
+      history.sort((a, b) => b.score - a.score);
+      // Keep only top 10
+      if(history.length > 10) history = history.slice(0, 10);
+      
+      localStorage.setItem('r2tmc_scores', JSON.stringify(history));
+    }
+
+    function loadScoreboard() {
+      const history = JSON.parse(localStorage.getItem('r2tmc_scores')) || [];
+      const tbody = document.getElementById('scoreboard-body');
+      tbody.innerHTML = "";
+      
+      if(history.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='4'>No records yet</td></tr>";
+        return;
+      }
+
+      history.forEach(rec => {
+        let row = `<tr>
+          <td>${rec.name}</td>
+          <td><b>${rec.score}</b> / ${rec.total}</td>
+          <td>${rec.total} Items</td>
+          <td style="font-size:0.8rem">${rec.date}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function clearScoreboard() {
+      if(confirm("Clear all history?")) {
+        localStorage.removeItem('r2tmc_scores');
+        loadScoreboard();
+      }
+    }
+  </script>
+</body>
+</html>
